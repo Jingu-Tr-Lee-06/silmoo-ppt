@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교무실 딸깍 (K-EDU Admin Mate)</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-app: #fafafa;
+      --navy: #1e3a5f;
+      --blue: #2b6cb0;
+      --ink: #111111;
+      --text: #0f172a;
+      --sub: #334155;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --app-border: rgba(17, 17, 17, 0.16);
+      --warn: #d97706;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      color: var(--text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      background: var(--bg);
+    }
+
+    .slide {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      padding: clamp(32px, 4.5vh, 56px) clamp(44px, 5.5vw, 88px);
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    /* 실제 웹 페이지만 보여주는 풀스크린 슬라이드 패딩 */
+    .slide.web-only-slide {
+      padding: clamp(18px, 2.4vh, 28px) clamp(24px, 3vw, 44px);
+      background: #f1f5f9;
+    }
+
+    /* 상단 제목 영역 */
+    .slide-header {
+      border-bottom: 2.5px solid var(--navy);
+      padding-bottom: clamp(10px, 1.5vh, 18px);
+      margin-bottom: clamp(22px, 3.2vh, 38px);
+      flex-shrink: 0;
+    }
+
+    .slide-kicker {
+      font-size: clamp(14px, 1.1vw, 18px);
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-title {
+      font-size: clamp(26px, 2.4vw, 40px);
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.025em;
+      line-height: 1.24;
+    }
+
+    /* 개조식 본문 영역 (문단 덩어리 사이 간격을 엔터 한 줄 이상 넉넉하게 확보) */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(32px, 4.4vh, 52px);
+      min-height: 0;
+    }
+
+    .outline-group {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.1vh, 14px);
+    }
+
+    .outline-h1 {
+      font-size: clamp(18px, 1.5vw, 24px);
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.38;
+      letter-spacing: -0.015em;
+      padding-left: 22px;
+      position: relative;
+    }
+
+    .outline-h1::before {
+      content: '▪';
+      position: absolute;
+      left: 0;
+      color: var(--blue);
+    }
+
+    .outline-sub {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 0.9vh, 11px);
+      padding-left: 22px;
+    }
+
+    .outline-sub li {
+      position: relative;
+      padding-left: 18px;
+      font-size: clamp(15px, 1.25vw, 20.5px);
+      line-height: 1.55;
+      color: var(--sub);
+    }
+
+    .outline-sub li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+      color: var(--navy);
+      font-weight: 800;
+    }
+
+    .outline-sub li strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    /* 표지 스타일 */
+    .cover-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(22px, 3.2vh, 38px);
+    }
+
+    .cover-domain {
+      font-size: clamp(15px, 1.25vw, 20px);
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .cover-title {
+      font-size: clamp(40px, 4.4vw, 72px);
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+    }
+
+    .cover-title span {
+      color: var(--navy);
+    }
+
+    .cover-desc {
+      font-size: clamp(17px, 1.45vw, 24px);
+      color: var(--sub);
+      line-height: 1.65;
+      max-width: 78vw;
+      font-weight: 500;
+    }
+
+    .cover-meta {
+      border-top: 2px solid var(--navy);
+      padding-top: clamp(16px, 2.2vh, 24px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: clamp(24px, 4vw, 56px);
+      font-size: clamp(15px, 1.25vw, 20px);
+      color: var(--text);
+    }
+
+    .cover-meta span strong {
+      color: var(--navy);
+      margin-right: 8px;
+    }
+
+    /* =========================================================
+       실제 웹 브라우저 뷰 (교무실 딸깍 실제 페이지 UI 그대로 구현)
+       ========================================================= */
+    .real-browser {
+      flex: 1;
+      width: 100%;
+      background: #fafafa;
+      border: 1.5px solid rgba(17, 17, 17, 0.25);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .rb-chrome {
+      background: #ffffff;
+      border-bottom: 1px solid var(--app-border);
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .rb-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .rb-dots span {
+      width: 9px;
+      height: 9px;
+      background: #cbd5e1;
+      display: inline-block;
+    }
+
+    .rb-dots span:first-child {
+      background: #111111;
+    }
+
+    .rb-url {
+      flex: 1;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 4px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #334155;
+    }
+
+    /* 실제 사이트 상단 Navbar */
+    .site-navbar {
+      background: rgba(250, 250, 250, 0.95);
+      border-bottom: 1px solid rgba(17, 17, 17, 0.12);
+      padding: 12px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .site-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #111111;
+      letter-spacing: -0.02em;
+    }
+
+    .site-brand-sq {
+      width: 10px;
+      height: 10px;
+      background: #111111;
+      display: inline-block;
+    }
+
+    .site-brand-en {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(17, 17, 17, 0.06);
+      color: #475569;
+      padding: 2px 7px;
+    }
+
+    .site-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .site-nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .session-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(17, 17, 17, 0.2);
+      background: #ffffff;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #111111;
+    }
+
+    .session-pill-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      background: #fafafa;
+      border: 1px solid rgba(17, 17, 17, 0.15);
+      padding: 1px 6px;
+      color: #334155;
+    }
+
+    .btn-black {
+      background: #111111;
+      color: #ffffff;
+      padding: 7px 15px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-white {
+      background: #ffffff;
+      color: #111111;
+      border: 1px solid rgba(17, 17, 17, 0.25);
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    /* 실제 사이트 본문 그리드 배경 */
+    .site-canvas {
+      flex: 1;
+      background-color: #fafafa;
+      background-image: linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      padding: clamp(20px, 2.8vh, 34px) clamp(28px, 3.5vw, 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    /* 랜딩 히어로 2단 그리드 */
+    .landing-hero-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+
+    .hero-h1 {
+      font-size: clamp(28px, 2.7vw, 44px);
+      font-weight: 800;
+      color: #111111;
+      line-height: 1.22;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+
+    .hero-p {
+      font-size: clamp(14px, 1.1vw, 17px);
+      color: #475569;
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    .hero-feature-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid rgba(17, 17, 17, 0.16);
+      background: #ffffff;
+    }
+
+    .hero-f-cell {
+      padding: 12px 14px;
+      border-right: 1px solid rgba(17, 17, 17, 0.12);
+    }
+
+    .hero-f-cell:last-child {
+      border-right: none;
+    }
+
+    .hero-f-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+
+    .hero-f-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    /* 실제 HeroAuthCard UI */
+    .auth-card-real {
+      background: #ffffff;
+      border: 1px solid rgba(17, 17, 17, 0.22);
+      padding: 22px;
+      box-shadow: 5px 5px 0px rgba(17, 17, 17, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .auth-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(17, 17, 17, 0.12);
+      padding-bottom: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .auth-spec-box {
+      border: 1px solid rgba(17, 17, 17, 0.16);
+      background: #fafafa;
+    }
+
+    .auth-spec-main {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid rgba(17, 17, 17, 0.12);
+    }
+
+    .auth-spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #ffffff;
+    }
+
+    .auth-spec-cell {
+      padding: 10px 14px;
+      border-right: 1px solid rgba(17, 17, 17, 0.12);
+    }
+
+    .auth-spec-cell:last-child {
+      border-right: none;
+    }
+
+    /* 실제 워크스페이스 2단 Split View */
+    .ws-tabs-bar {
+      display: flex;
+      gap: 0;
+      border: 1px solid rgba(17, 17, 17, 0.2);
+      background: #ffffff;
+      width: fit-content;
+      margin-bottom: 14px;
+    }
+
+    .ws-tab {
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      border-right: 1px solid rgba(17, 17, 17, 0.14);
+    }
+
+    .ws-tab:last-child {
+      border-right: none;
+    }
+
+    .ws-tab.active {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .ws-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .ws-pane {
+      background: #ffffff;
+      border: 1px solid rgba(17, 17, 17, 0.2);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ws-pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(17, 17, 17, 0.12);
+      padding-bottom: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    .ws-label {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 5px;
+    }
+
+    .ws-input {
+      width: 100%;
+      background: #fafafa;
+      border: 1px solid rgba(17, 17, 17, 0.2);
+      padding: 9px 12px;
+      font-size: 13px;
+      color: #111111;
+      line-height: 1.5;
+    }
+
+    .ws-textarea {
+      width: 100%;
+      background: #fafafa;
+      border: 1px solid rgba(17, 17, 17, 0.2);
+      padding: 11px 13px;
+      font-size: 13px;
+      color: #111111;
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .ws-result-doc {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #111111;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #111111;
+      line-height: 1.68;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ws-budget-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ws-budget-table th {
+      background: #111111;
+      color: #ffffff;
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 700;
+    }
+
+    .ws-budget-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #111111;
+    }
+
+    .site-footer-bar {
+      border-top: 1px solid rgba(17, 17, 17, 0.12);
+      padding-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+
+    .ban-mark {
+      background: #fee2e2;
+      color: #991b1b;
+      font-weight: 800;
+      padding: 1px 5px;
+      border: 1px solid #fca5a5;
+    }
+
+    .mask-mark {
+      background: #eff6ff;
+      color: #1e3a5f;
+      font-weight: 800;
+      padding: 1px 5px;
+      border: 1px solid #93c5fd;
+    }
+
+    /* 하단 각주 및 페이지 번호 */
+    .slide-footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: clamp(10px, 1.4vh, 16px);
+      margin-top: clamp(16px, 2.2vh, 26px);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      font-size: clamp(12px, 0.92vw, 15px);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .footnote {
+      line-height: 1.45;
+    }
+
+    .page-num {
+      font-weight: 700;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 우측 하단 호버 컨트롤 바 */
+    .hud-zone {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      padding: 14px 18px;
+      z-index: 100;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--line);
+      padding: 6px 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .hud-zone:hover .hud-bar,
+    .hud-bar.force-show {
+      opacity: 1;
+    }
+
+    .hud-btn {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .hud-btn:hover {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .timer-display {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      color: var(--navy);
+      cursor: pointer;
+      user-select: none;
+      font-size: 11px;
+    }
+
+    .timer-display.warn {
+      background: #fef3c7;
+      border-color: var(--warn);
+      color: #92400e;
+    }
+
+    .timer-display.over {
+      background: #fee2e2;
+      border-color: var(--danger);
+      color: #991b1b;
+    }
+
+    @media print {
+      body {
+        overflow: visible;
+      }
+      .deck {
+        width: 100%;
+        height: auto;
+      }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        width: 100vw;
+        height: 100vh;
+      }
+      .hud-zone {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck">
+    <!-- SLIDE 1: 표지 -->
+    <section class="slide active" data-slide="1">
+      <div class="cover-body">
+        <p class="cover-domain">교직 생애 설계 · 수업과 학급 운영 (반복 업무 자동화와 생성형 AI 활용 윤리)</p>
+        <h1 class="cover-title">
+          <span>교무실 딸깍</span> (K-EDU Admin Mate)
+        </h1>
+        <p class="cover-desc">
+          K-에듀파인 공문 기안 · NEIS 바이트 및 금지어 검증 · 학급 예산 산출을 한 번에 처리하며
+          <br>학생 개인정보를 서버에 남기지 않는 교사 전용 무상태(Stateless) 웹 서비스
+        </p>
+      </div>
+
+      <div class="cover-meta">
+        <span><strong>전공</strong>컴퓨터교육과</span>
+        <span><strong>발표자</strong>이진호</span>
+        <span><strong>개발</strong>JH's SW Lab</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: 1단계 - 어떤 문제가 있었는지 -->
+    <section class="slide" data-slide="2">
+      <div class="slide-header">
+        <div class="slide-kicker">01. 어떤 문제가 있었는지</div>
+        <h2 class="slide-title">교무실의 반복 행정 과부하와 상용 AI의 개인정보 유출 위험</h2>
+      </div>
+
+      <div class="slide-body">
+        <div class="outline-group">
+          <div class="outline-h1">교직 직무 소진의 1순위 원인인 비수업 행정업무</div>
+          <ul class="outline-sub">
+            <li>공문 기안 · NEIS 입력 · 예산 정산 등 비수업 행정업무가 수업 준비보다 높은 직무 스트레스 요인으로 작용</li>
+            <li>3월 학기 초와 7월 · 12월 학기 말에 행정 업무가 집중되어 수업 연구와 학생 상담 시간이 잠식됨</li>
+          </ul>
+        </div>
+
+        <div class="outline-group">
+          <div class="outline-h1">규격화된 행정 문서와 NEIS 입력 과정의 반복 병목</div>
+          <ul class="outline-sub">
+            <li><strong>K-에듀파인 공문:</strong> 날짜 표기, 붙임 번호, '끝.' 처리 등 행정 서식 규격을 매번 수동으로 맞추는 번거로움</li>
+            <li><strong>NEIS 기재요령:</strong> 한글 1자=3Byte 용량 초과 오류와 교외 수상 · 공인어학성적 등 금지어 육안 검수의 한계</li>
+            <li><strong>학급 예산 산출:</strong> `단가 × 수량 × 횟수` 수기 검산 오차로 인한 행정실 반려 빈발</li>
+          </ul>
+        </div>
+
+        <div class="outline-group">
+          <div class="outline-h1">범용 생성형 AI에 학생 기록을 직접 입력할 때의 보안 딜레마</div>
+          <ul class="outline-sub">
+            <li>일반 대화형 AI는 입력 원문이 외부 서버에 저장되거나 모델 학습에 활용될 소지가 있어 개인정보 보호 원칙에 위배됨</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="footnote">JH's SW Lab</span>
+        <span class="page-num">2 / 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: 2단계 - 내 전공 가지고 그래서 뭘 할 수 있는지 -->
+    <section class="slide" data-slide="3">
+      <div class="slide-header">
+        <div class="slide-kicker">02. 내 전공으로 무엇을 할 수 있는지</div>
+        <h2 class="slide-title">컴퓨터교육과 전공 역량으로 '안전한 교무 행정 자동화' 구현</h2>
+      </div>
+
+      <div class="slide-body">
+        <div class="outline-group">
+          <div class="outline-h1">정보보안 · 운영체제 원리 적용 → 무상태(Stateless) 원문 비저장 설계</div>
+          <ul class="outline-sub">
+            <li><strong>클라이언트 로컬 비식별화:</strong> 브라우저에서 정규표현식으로 학생 실명 · 학번 · 연락처를 <strong>[학생A]</strong>로 1차 치환 후 전송</li>
+            <li><strong>RAM 휘발성 연산:</strong> 디스크 I/O(DB 원문 저장)를 배제하고 메모리에서 응답 생성 즉시 파기해 유출 가능성 원천 차단</li>
+          </ul>
+        </div>
+
+        <div class="outline-group">
+          <div class="outline-h1">문자 인코딩 · 규칙 기반 알고리즘 적용 → 정밀 자동 검증 엔진</div>
+          <ul class="outline-sub">
+            <li><strong>UTF-8 3Byte 실시간 계측기:</strong> 한글(3Byte) · 영문 및 공백(1Byte) · 줄바꿈(2Byte)을 NEIS 기준과 100% 동일하게 산출</li>
+            <li><strong>기재 금지어 린터 &amp; 예산 검산기:</strong> 금지어 사전 매칭과 사칙연산 자동 검수로 사람의 실수 방지</li>
+          </ul>
+        </div>
+
+        <div class="outline-group">
+          <div class="outline-h1">AI 윤리 및 교육적 주체성 설계 → 교사 중심 최종 승인 체계</div>
+          <ul class="outline-sub">
+            <li>AI가 없는 활동을 지어내지 못하도록 교사가 입력한 <strong>실제 관찰 팩트</strong>만 정돈하고, 최종 확인 후 상신하도록 설계</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="footnote">JH's SW Lab</span>
+        <span class="page-num">3 / 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: 3단계 (소개 ①) - 실제 웹 메인 랜딩 및 교사 세션 페이지 모습 -->
+    <section class="slide web-only-slide" data-slide="4">
+      <div class="real-browser">
+        <div class="rb-chrome">
+          <div class="rb-dots"><span></span><span></span><span></span></div>
+          <div class="rb-url">https://k-edu-admin-mate.vercel.app</div>
+        </div>
+
+        <div class="site-navbar">
+          <div class="site-brand">
+            <span class="site-brand-sq"></span>
+            교무실 딸깍
+            <span class="site-brand-en">K-EDU ADMIN MATE</span>
+          </div>
+          <div class="site-nav-links">
+            <span>핵심 기능</span>
+            <span>무상태 보안 구조</span>
+            <span>요금 및 정산 안내</span>
+            <span>서비스 설명서 ↗</span>
+          </div>
+          <div class="site-nav-right">
+            <div class="session-pill">
+              <span>● 이진호 선생님</span>
+              <span class="session-pill-badge">학기 패스</span>
+            </div>
+            <div class="btn-black">워크스페이스 열기 →</div>
+          </div>
+        </div>
+
+        <div class="site-canvas">
+          <div class="landing-hero-grid">
+            <div>
+              <div class="hero-kicker">STATELESS K-EDU ADMIN AUTOMATION · ZERO DATA RETENTION</div>
+              <h2 class="hero-h1">
+                퇴근을 앞당기는 교무 행정 자동화,<br />
+                학생 데이터는 서버에 남기지 않습니다.
+              </h2>
+              <p class="hero-p">
+                K-에듀파인 공문 · 가정통신문 기안, NEIS 3Byte 및 기재 금지어 린트, 학급 예산 산출내역서를
+                설치 없이 브라우저에서 즉시 처리하는 교사 전용 무상태 워크스페이스입니다.
+              </p>
+              <div class="hero-feature-strip">
+                <div class="hero-f-cell">
+                  <div class="hero-f-num">MODULE 01</div>
+                  <div class="hero-f-name">공문 · 가정통신문 기안</div>
+                </div>
+                <div class="hero-f-cell">
+                  <div class="hero-f-num">MODULE 02</div>
+                  <div class="hero-f-name">NEIS 바이트 · 금지어 검증</div>
+                </div>
+                <div class="hero-f-cell">
+                  <div class="hero-f-num">MODULE 03</div>
+                  <div class="hero-f-name">학급 예산 산출내역서</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="auth-card-real">
+              <div class="auth-card-top">
+                <span>● TEACHER SESSION · VERIFIED</span>
+                <span class="session-pill-badge">STATELESS MODE</span>
+              </div>
+              <div class="auth-spec-box">
+                <div class="auth-spec-main">
+                  <div>
+                    <div style="font-size: 10px; color: #64748b; font-weight: 700; margin-bottom: 3px;">인증 교사 계정</div>
+                    <div style="font-size: 16px; font-weight: 800; color: #111111;">이진호 선생님</div>
+                    <div style="font-size: 12px; color: #475569; margin-top: 2px;">공주중학교</div>
+                  </div>
+                  <span class="btn-black" style="font-size: 11px; padding: 4px 10px;">6개월 학기 패스</span>
+                </div>
+                <div class="auth-spec-grid">
+                  <div class="auth-spec-cell">
+                    <div style="font-size: 10px; color: #64748b; margin-bottom: 2px;">ACCOUNT EMAIL</div>
+                    <div style="font-size: 12px; font-weight: 700; color: #111111;">leejinho@korea.kr</div>
+                  </div>
+                  <div class="auth-spec-cell">
+                    <div style="font-size: 10px; color: #64748b; margin-bottom: 2px;">SERVER STORAGE</div>
+                    <div style="font-size: 12px; font-weight: 700; color: #111111;">학생 원문 0 Bytes</div>
+                  </div>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center;">
+                <div class="btn-black" style="justify-content: center; padding: 10px;">워크스페이스 이동 →</div>
+                <div class="btn-white" style="padding: 10px;">로그아웃</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="site-footer-bar">
+            <span><strong>JH's SW Lab</strong> · 교무실 딸깍 (K-EDU Admin Mate)</span>
+            <span>개인정보처리방침 · 서비스 이용약관 · 서비스 설명 · devlee92736@gmail.com</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: 3단계 (소개 ②) - 실제 워크스페이스: K-에듀파인 공문 기안 페이지 모습 -->
+    <section class="slide web-only-slide" data-slide="5">
+      <div class="real-browser">
+        <div class="rb-chrome">
+          <div class="rb-dots"><span></span><span></span><span></span></div>
+          <div class="rb-url">https://k-edu-admin-mate.vercel.app/workspace?module=official-doc</div>
+        </div>
+
+        <div class="site-navbar">
+          <div class="site-brand">
+            <span class="site-brand-sq"></span>
+            교무실 딸깍
+            <span class="site-brand-en">WORKSPACE</span>
+          </div>
+          <div class="site-nav-right">
+            <div class="session-pill">
+              <span>● 이진호 선생님</span>
+              <span class="session-pill-badge">원문 비저장 활성</span>
+            </div>
+            <div class="btn-white">메인으로</div>
+          </div>
+        </div>
+
+        <div class="site-canvas">
+          <div class="ws-tabs-bar">
+            <div class="ws-tab active">01. K-에듀파인 공문 · 가정통신문 기안</div>
+            <div class="ws-tab">02. NEIS 바이트 · 금지어 린터</div>
+            <div class="ws-tab">03. 학급 예산 산출내역서</div>
+          </div>
+
+          <div class="ws-split">
+            <div class="ws-pane">
+              <div>
+                <div class="ws-pane-head">
+                  <span>입력 · 핵심 행정 키워드</span>
+                  <span class="session-pill-badge">PII 자동 마스킹 ON</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                  <div>
+                    <span class="ws-label">문서 유형</span>
+                    <div class="ws-input">내부결재 품의서 (교구 구입 및 학급 특색활동 운영)</div>
+                  </div>
+                  <div>
+                    <span class="ws-label">주요 내용 (일자 · 대상 · 금액 · 비목)</span>
+                    <div class="ws-textarea" style="min-height: 150px;">
+                      - 일시: 2026년 3월 16일(월) 5~6교시<br />
+                      - 대상: 2학년 3반 재학생 20명 (인솔: 김민준 교사 → [교사A] 자동 치환)<br />
+                      - 내용: 정보 교과 연계 알고리즘 보드게임 교구 구입<br />
+                      - 소요예산: 300,000원 (15,000원 × 20명 × 1회, 학급운영비)
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="btn-black" style="justify-content: center; padding: 11px;">K-에듀파인 표준 공문 초안 생성 →</div>
+            </div>
+
+            <div class="ws-pane">
+              <div class="ws-pane-head">
+                <span>출력 · K-에듀파인 붙여넣기 전용 규격 본문</span>
+                <span class="btn-black" style="font-size: 11px; padding: 4px 10px;">원클릭 복사</span>
+              </div>
+              <div class="ws-result-doc">
+                <div>
+                  <strong>제목: 2026학년도 1학기 학급 특색활동 운영을 위한 교구 구입 품의</strong><br /><br />
+                  1. 관련: 2026학년도 2학년 3반 학급운영계획(2026. 3. 4.)<br />
+                  2. 학생들의 컴퓨팅 사고력 함양 및 학급 특색활동 운영을 위하여 다음과 같이 교구를 구입하고자 합니다.<br />
+                  &nbsp;&nbsp;가. 운영 일시: 2026. 3. 16.(월) 5~6교시<br />
+                  &nbsp;&nbsp;나. 대상 인원: 2학년 3반 학생 20명 (담당: [교사A])<br />
+                  &nbsp;&nbsp;다. 품의 금액: 금300,000원(금삼십만원)<br />
+                  &nbsp;&nbsp;라. 산출 기초: 15,000원 × 20명 × 1회 = 300,000원<br />
+                  &nbsp;&nbsp;마. 예산 과목: 학교회계-학생복지및교육활동-학급운영비<br /><br />
+                  붙임&nbsp;&nbsp;산출내역서 및 견적서 각 1부.&nbsp;&nbsp;끝.
+                </div>
+                <div style="border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 11px; color: #64748b;">
+                  ✓ 행정업무운영편람 날짜 · 항목 기호 · '끝.' 표기 규칙 검증 완료
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="site-footer-bar">
+            <span><strong>JH's SW Lab</strong> · 처리 완료 즉시 서버 메모리에서 입력 원문이 파기되었습니다.</span>
+            <span>01 / 03 MODULE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: 3단계 (소개 ③) - 실제 워크스페이스: NEIS 바이트 및 금지어 린터 페이지 모습 -->
+    <section class="slide web-only-slide" data-slide="6">
+      <div class="real-browser">
+        <div class="rb-chrome">
+          <div class="rb-dots"><span></span><span></span><span></span></div>
+          <div class="rb-url">https://k-edu-admin-mate.vercel.app/workspace?module=neis-linter</div>
+        </div>
+
+        <div class="site-navbar">
+          <div class="site-brand">
+            <span class="site-brand-sq"></span>
+            교무실 딸깍
+            <span class="site-brand-en">WORKSPACE</span>
+          </div>
+          <div class="site-nav-right">
+            <div class="session-pill">
+              <span>● 이진호 선생님</span>
+              <span class="session-pill-badge">원문 비저장 활성</span>
+            </div>
+            <div class="btn-white">메인으로</div>
+          </div>
+        </div>
+
+        <div class="site-canvas">
+          <div class="ws-tabs-bar">
+            <div class="ws-tab">01. K-에듀파인 공문 · 가정통신문 기안</div>
+            <div class="ws-tab active">02. NEIS 바이트 · 금지어 린터</div>
+            <div class="ws-tab">03. 학급 예산 산출내역서</div>
+          </div>
+
+          <div class="ws-split">
+            <div class="ws-pane">
+              <div>
+                <div class="ws-pane-head">
+                  <span>입력 · 세부능력 및 특기사항 초안</span>
+                  <span class="session-pill-badge">한도: 1,500 Byte</span>
+                </div>
+                <div style="margin-top: 10px;">
+                  <span class="ws-label">교사 관찰 기록 초안 (실명 자동 비식별화)</span>
+                  <div class="ws-textarea" style="min-height: 195px;">
+                    <span class="mask-mark">[학생A]</span>는 자료구조 단원에서 스택과 큐의 동작 원리를 정확히 이해하고, 학교 급식실 대기열 시뮬레이터를 파이썬으로 직접 구현함. 특히 <span class="ban-mark">한국정보올림피아드 은상 수상</span> 경험을 바탕으로 탐색 알고리즘의 시간 복잡도를 개선하였으며, 모둠원들의 디버깅을 주도적으로 지원함.
+                  </div>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                <div class="auth-spec-cell" style="border: 1px solid #cbd5e1;">
+                  <div style="font-size: 10px; color: #64748b;">총 바이트 (UTF-8)</div>
+                  <div style="font-size: 14px; font-weight: 800; color: #111111;">468 / 1,500 B</div>
+                </div>
+                <div class="auth-spec-cell" style="border: 1px solid #cbd5e1;">
+                  <div style="font-size: 10px; color: #64748b;">한글 / 영문 · 공백</div>
+                  <div style="font-size: 14px; font-weight: 800; color: #111111;">142자 / 42자</div>
+                </div>
+                <div class="auth-spec-cell" style="border: 1px solid #fca5a5; background: #fef2f2;">
+                  <div style="font-size: 10px; color: #991b1b;">기재 금지어 탐지</div>
+                  <div style="font-size: 14px; font-weight: 800; color: #dc2626;">1건 경고</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ws-pane">
+              <div class="ws-pane-head">
+                <span>출력 · 기재요령 준수 교정안 및 검증 리포트</span>
+                <span class="btn-black" style="font-size: 11px; padding: 4px 10px;">NEIS용 복사</span>
+              </div>
+              <div class="ws-result-doc">
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                  <div style="background: #fef2f2; border: 1px solid #fecaca; padding: 9px 12px; font-size: 12px; color: #991b1b;">
+                    <strong>[금지어 알림]</strong> '한국정보올림피아드 은상 수상' → 교외 대회 수상 실적은 학교생활기록부 기재 금지 항목입니다. 활동 과정 중심 서술로 수정하세요.
+                  </div>
+                  <div>
+                    <span class="ws-label">기재요령 준수 수정 제안 (459 Byte · 금지어 0건)</span>
+                    <div style="border: 1px solid #cbd5e1; background: #fafafa; padding: 12px; line-height: 1.65;">
+                      자료구조 단원에서 스택과 큐의 동작 원리를 정확히 이해하고, 학교 급식실 대기열 시뮬레이터를 파이썬으로 직접 구현함. 탐색 알고리즘의 시간 복잡도를 스스로 분석하여 실행 효율을 개선하였으며, 모둠원들의 코드 오류 수정을 주도적으로 지원하며 협업 역량을 발휘함.
+                    </div>
+                  </div>
+                </div>
+                <div style="border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 11px; color: #1e3a5f; font-weight: 700;">
+                  ☑ 교사 최종 확인 완료: 실제 수업 관찰 사실과 일치함
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="site-footer-bar">
+            <span><strong>JH's SW Lab</strong> · UTF-8 3Byte(한글 3B, 영문 · 공백 1B, 줄바꿈 2B) 기준 정밀 산출</span>
+            <span>02 / 03 MODULE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: 3단계 (소개 ④) - 실제 워크스페이스: 학급 예산 산출내역서 페이지 모습 -->
+    <section class="slide web-only-slide" data-slide="7">
+      <div class="real-browser">
+        <div class="rb-chrome">
+          <div class="rb-dots"><span></span><span></span><span></span></div>
+          <div class="rb-url">https://k-edu-admin-mate.vercel.app/workspace?module=budget-calc</div>
+        </div>
+
+        <div class="site-navbar">
+          <div class="site-brand">
+            <span class="site-brand-sq"></span>
+            교무실 딸깍
+            <span class="site-brand-en">WORKSPACE</span>
+          </div>
+          <div class="site-nav-right">
+            <div class="session-pill">
+              <span>● 이진호 선생님</span>
+              <span class="session-pill-badge">원문 비저장 활성</span>
+            </div>
+            <div class="btn-white">메인으로</div>
+          </div>
+        </div>
+
+        <div class="site-canvas">
+          <div class="ws-tabs-bar">
+            <div class="ws-tab">01. K-에듀파인 공문 · 가정통신문 기안</div>
+            <div class="ws-tab">02. NEIS 바이트 · 금지어 린터</div>
+            <div class="ws-tab active">03. 학급 예산 산출내역서</div>
+          </div>
+
+          <div class="ws-split">
+            <div class="ws-pane">
+              <div>
+                <div class="ws-pane-head">
+                  <span>입력 · 품목별 단가 및 수량 명세</span>
+                  <span class="session-pill-badge">오차 0원 자동 검산</span>
+                </div>
+                <table class="ws-budget-table" style="margin-top: 10px;">
+                  <thead>
+                    <tr>
+                      <th>품명</th>
+                      <th>단가(원)</th>
+                      <th>수량</th>
+                      <th>횟수</th>
+                      <th>합계(원)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>알고리즘 보드게임 교구</td>
+                      <td>15,000</td>
+                      <td>20명</td>
+                      <td>1회</td>
+                      <td><strong>300,000</strong></td>
+                    </tr>
+                    <tr>
+                      <td>학급 활동 워크북 인쇄</td>
+                      <td>3,500</td>
+                      <td>20부</td>
+                      <td>1회</td>
+                      <td><strong>70,000</strong></td>
+                    </tr>
+                    <tr>
+                      <td>모둠 활동 기록지 및 문구</td>
+                      <td>15,000</td>
+                      <td>2식</td>
+                      <td>1회</td>
+                      <td><strong>30,000</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div style="background: #fafafa; border: 1px solid #111111; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 12px; font-weight: 700; color: #334155;">품의 총액 합계 (VAT 포함)</span>
+                <span style="font-size: 18px; font-weight: 800; color: #111111;">금400,000원 (금사십만원)</span>
+              </div>
+            </div>
+
+            <div class="ws-pane">
+              <div class="ws-pane-head">
+                <span>출력 · K-에듀파인 산출기초 문자열 및 증빙 안내</span>
+                <span class="btn-black" style="font-size: 11px; padding: 4px 10px;">산출내역 복사</span>
+              </div>
+              <div class="ws-result-doc">
+                <div>
+                  <span class="ws-label">K-에듀파인 산출내역란 붙여넣기용 텍스트</span>
+                  <div style="border: 1px solid #cbd5e1; background: #fafafa; padding: 12px; line-height: 1.75; margin-bottom: 12px;">
+                    • 알고리즘 보드게임 교구: 15,000원 × 20명 × 1회 = 300,000원<br />
+                    • 학급 활동 워크북 인쇄: 3,500원 × 20부 × 1회 = 70,000원<br />
+                    • 모둠 활동 기록지 및 문구: 15,000원 × 2식 × 1회 = 30,000원<br />
+                    <strong>합계: 금400,000원(금사십만원)</strong>
+                  </div>
+                  <span class="ws-label">행정실 제출 필수 증빙 체크</span>
+                  <div style="font-size: 12px; color: #334155; line-height: 1.6;">
+                    ☑ 10만 원 이상 물품 구입 시 비교 견적서 또는 단가 확인서 첨부<br />
+                    ☑ 카드 전표(클린카드) 또는 전자세금계산서 · 승낙사항 구비
+                  </div>
+                </div>
+                <div style="border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 11px; color: #64748b;">
+                  ✓ 품목별 산출식 합계와 총액 일치 검증 완료
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="site-footer-bar">
+            <span><strong>JH's SW Lab</strong> · 행정실 반려 없는 표준 예산 산출내역 자동 생성</span>
+            <span>03 / 03 MODULE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: 4단계 - 그래서 이런 효과가 있을 것임 & 바로 쓰는 도구 -->
+    <section class="slide" data-slide="8">
+      <div class="slide-header">
+        <div class="slide-kicker">04. 기대 효과 및 교직 현장 활용</div>
+        <h2 class="slide-title">반복 행정은 안전한 코드에 맡기고, 교사의 시간은 학생에게 향합니다</h2>
+      </div>
+
+      <div class="slide-body">
+        <div class="outline-group">
+          <div class="outline-h1">교사와 학교 현장에 가져오는 실질적 효과</div>
+          <ul class="outline-sub">
+            <li><strong>행정 처리 시간 단축:</strong> 공문 기안 · NEIS 바이트 검수 · 예산 산출 시간을 대폭 줄여 <strong>수업 연구와 학생 개별 피드백</strong>에 환원</li>
+            <li><strong>개인정보 유출 사고 예방:</strong> 클라이언트 비식별화와 무상태(Stateless) 처리로 학생 기록이 외부 서버에 남지 않는 안전한 AI 활용 정착</li>
+            <li><strong>신규 교사의 교직 적응 지원:</strong> 모든 교과 · 담임 교사가 별도 설치 없이 즉시 활용해 행정 규격 오류와 반려 부담 해소</li>
+          </ul>
+        </div>
+
+        <div class="outline-group">
+          <div class="outline-h1">예비교사가 현장에서 바로 쓰는 '30초 행정 · AI 보안 점검표'</div>
+          <ul class="outline-sub">
+            <li><strong>입력 전 보안:</strong> ① 학생 실명 · 학번 제거(`학생A`) ② 서버 비저장 환경 확인 ③ 교사 실제 관찰 사실만 입력</li>
+            <li><strong>상신 전 검수:</strong> ① 한글 1자=3Byte 한도 준수 ② 기재 금지어(교외 수상 · 공인어학성적 등) 0건 ③ 예산 산출 합계 일치</li>
+          </ul>
+        </div>
+
+        <div class="outline-group">
+          <div class="outline-h1">AI 도구 활용 내역</div>
+          <ul class="outline-sub">
+            <li>웹 인터페이스 구조 설계 및 발표 자료 초안 정리에 생성형 AI(Gemini)를 보조 도구로 활용하였으며, 기재 요령은 맞지 않을 수 있습니다.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span class="footnote">JH's SW Lab</span>
+        <span class="page-num">8 / 8</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- 우측 하단 호버 시에만 나타나는 발표 컨트롤 바 -->
+  <div class="hud-zone" aria-label="프레젠테이션 컨트롤">
+    <div class="hud-bar" id="hudBar">
+      <button type="button" class="hud-btn" id="prevBtn" title="이전 슬라이드 (←)">◀ 이전</button>
+      <span id="slideCounter" style="font-weight: 800; color: var(--navy); min-width: 44px; text-align: center;">1 / 8</span>
+      <button type="button" class="hud-btn" id="nextBtn" title="다음 슬라이드 (→)">다음 ▶</button>
+      <span id="timerBtn" class="timer-display" title="클릭하여 5분 발표 타이머 시작/일시정지 (더블클릭 초기화)">00:00 / 05:00</span>
+      <button type="button" class="hud-btn" id="fsBtn" title="전체화면 전환 (F)">전체화면</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const deck = document.getElementById('deck');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const counter = document.getElementById('slideCounter');
+      const timerBtn = document.getElementById('timerBtn');
+      const fsBtn = document.getElementById('fsBtn');
+      const hudBar = document.getElementById('hudBar');
+
+      let currentIndex = 0;
+
+      function showSlide(index) {
+        if (index < 0) index = 0;
+        if (index >= slides.length) index = slides.length - 1;
+        currentIndex = index;
+
+        slides.forEach((s, i) => {
+          s.classList.toggle('active', i === currentIndex);
+        });
+        counter.textContent = `${currentIndex + 1} / ${slides.length}`;
+      }
+
+      prevBtn.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        showSlide(currentIndex - 1);
+      });
+      nextBtn.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        showSlide(currentIndex + 1);
+      });
+
+      window.addEventListener(
+        'keydown',
+        (e) => {
+          const isSpace =
+            e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 32;
+          const isNext =
+            isSpace ||
+            e.code === 'ArrowRight' ||
+            e.key === 'ArrowRight' ||
+            e.code === 'PageDown' ||
+            e.key === 'PageDown' ||
+            e.code === 'Enter' ||
+            e.key === 'Enter';
+          const isPrev =
+            e.code === 'ArrowLeft' ||
+            e.key === 'ArrowLeft' ||
+            e.code === 'PageUp' ||
+            e.key === 'PageUp';
+
+          if (isNext) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+            }
+            showSlide(currentIndex + 1);
+          } else if (isPrev) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+            }
+            showSlide(currentIndex - 1);
+          } else if (e.code === 'Home' || e.key === 'Home') {
+            e.preventDefault();
+            showSlide(0);
+          } else if (e.code === 'End' || e.key === 'End') {
+            e.preventDefault();
+            showSlide(slides.length - 1);
+          } else if (e.code === 'KeyF' || e.key === 'f' || e.key === 'F') {
+            toggleFullscreen();
+          }
+        },
+        true
+      );
+
+      let touchStartX = 0;
+      deck.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      });
+      deck.addEventListener('touchend', (e) => {
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(diff) > 40) {
+          if (diff < 0) showSlide(currentIndex + 1);
+          else showSlide(currentIndex - 1);
+        }
+      });
+
+      let seconds = 0;
+      let timerId = null;
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function updateTimerUI() {
+        timerBtn.textContent = `${formatTime(seconds)} / 05:00`;
+        timerBtn.classList.remove('warn', 'over');
+        if (seconds >= 300) {
+          timerBtn.classList.add('over');
+          hudBar.classList.add('force-show');
+        } else if (seconds >= 270) {
+          timerBtn.classList.add('warn');
+          hudBar.classList.add('force-show');
+        }
+      }
+
+      timerBtn.addEventListener('click', () => {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        } else {
+          timerId = setInterval(() => {
+            seconds += 1;
+            updateTimerUI();
+          }, 1000);
+        }
+      });
+
+      timerBtn.addEventListener('dblclick', () => {
+        clearInterval(timerId);
+        timerId = null;
+        seconds = 0;
+        hudBar.classList.remove('force-show');
+        updateTimerUI();
+      });
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      fsBtn.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        toggleFullscreen();
+      });
+    })();
+  </script>
+</body>
+</html>
